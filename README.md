@@ -50,7 +50,7 @@ Baca resolusi (lebar × tinggi), FPS (frame per detik), jumlah frame, dan durasi
 
 ### 3. Ekstraksi frame
 
-Periksa tiga cuplikan di sekitar 10%, 50%, dan 90% urutan frame. Keterangan di bawah gambar menunjukkan nomor frame dan perkiraan waktunya. Untuk menyimpan cuplikan asli, pilih satu per satu di **Pengolahan frame** dengan grayscale mati, kecerahan 0, dan kontras 1,0. Klik **Unduh hasil sebagai PNG** untuk setiap pilihan.
+Periksa tiga cuplikan di sekitar 10%, 50%, dan 90% urutan frame. Keterangan di bawah gambar menunjukkan nomor frame dan perkiraan waktunya. Untuk menyimpan cuplikan asli, klik **Unduh frame** pada masing-masing gambar di menu Ekstraksi Frame.
 
 ### 4. Pengolahan frame
 
@@ -91,3 +91,7 @@ Masukkan teks, pilih salah satu dari empat sudut, dan atur ukuran huruf antara 8
 Setiap operasi video memakai MP4 yang dipilih di bagian atas halaman. Tombol unduh menyimpan berkas baru melalui browser. Simpan hasil sebelum mengganti video atau parameter. Buka kembali PNG dan putar setiap MP4 sampai selesai untuk memastikan hasilnya sesuai dan video asli tetap utuh.
 
 Jika ekspor gagal, jalankan `ffmpeg -version` di terminal yang digunakan untuk menjalankan aplikasi. Jika perintah belum dikenali, periksa PATH, buka ulang VS Code, lalu jalankan aplikasi kembali.
+
+## Navigasi antarmuka
+
+Gunakan sidebar untuk membuka Beranda, Ekstraksi Frame, Pengolahan Frame, Frame Difference, Transformasi Video, Video Slicing, dan Video Watermark. Tombol unduh tersedia pada halaman hasil masing-masing. Tema putih-biru berada di `.streamlit/config.toml`. Jika library sudah terpasang langsung pada Python, jalankan `python -m streamlit run projek.py` tanpa virtual environment.

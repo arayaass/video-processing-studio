@@ -160,7 +160,7 @@ def kontrol_ekspor(path, unggahan, kunci, label, tombol, unduh, **parameter):
     if hasil and hasil[0] != identitas:
         del st.session_state[kunci]
         hasil = None
-    if st.button(tombol):
+    if st.button(tombol, type="primary"):
         tujuan = path.with_name(f"{kunci}.mp4")
         with st.spinner("Memproses video…"):
             try:
@@ -172,11 +172,18 @@ def kontrol_ekspor(path, unggahan, kunci, label, tombol, unduh, **parameter):
             st.session_state[kunci] = hasil
     if hasil:
         nama = f"{Path(unggahan.name).stem}_{label}.mp4"
-        st.video(hasil[1])
-        st.download_button(unduh, hasil[1], file_name=nama, mime="video/mp4")
+        st.success("Video berhasil diproses.")
+        kiri, kanan = st.columns(2)
+        with kiri:
+            st.markdown("**Video asli**")
+            st.video(unggahan.getvalue())
+        with kanan:
+            st.markdown("**Hasil pengolahan**")
+            st.video(hasil[1])
+        st.download_button(unduh, hasil[1], file_name=nama, mime="video/mp4", type="primary")
 
 
-def tampilkan_tahap_f(path, unggahan, lebar, tinggi, durasi):
+def tampilkan_slicing(path, unggahan, durasi):
     st.subheader("Potong video")
     kiri, kanan = st.columns(2)
     mulai = kiri.number_input("Waktu mulai (detik)", min_value=0.0, max_value=durasi,
@@ -190,6 +197,9 @@ def tampilkan_tahap_f(path, unggahan, lebar, tinggi, durasi):
     else:
         st.warning("Waktu selesai harus lebih besar daripada waktu mulai.")
 
+
+
+def tampilkan_watermark(path, unggahan, lebar, tinggi):
     st.subheader("Watermark teks")
     teks = st.text_input("Teks watermark", value="Video Processing Studio", max_chars=120).strip()
     posisi = st.selectbox("Posisi watermark", ["Bawah kanan", "Bawah kiri", "Atas kanan", "Atas kiri"])
@@ -203,30 +213,104 @@ def tampilkan_tahap_f(path, unggahan, lebar, tinggi, durasi):
 
 
 def main():
-    st.set_page_config(page_title="Video Processing Studio", layout="wide")
-    st.title("Video Processing Studio")
-    unggahan = st.file_uploader("Pilih satu video MP4", type=["mp4"])
+    st.set_page_config(page_title="Video Processing Studio", layout="wide", initial_sidebar_state="expanded")
+    st.markdown("""<style>
+    .block-container {max-width: 1200px; padding-top: 2.4rem; padding-bottom: 3rem;}
+    [data-testid="stSidebar"] {border-right: 1px solid #dbe5f0;}
+    [data-testid="stMetric"] {border: 1px solid #dbe5f0; border-radius: 10px; padding: 14px; background: #ffffff;}
+    [data-testid="stFileUploaderDropzone"] {background: #EFF6FF; border: 1px dashed #93C5FD; border-radius: 10px;}
+    .st-key-navigasi_studio [data-testid="stVerticalBlock"] {gap: .35rem;}
+    .st-key-navigasi_studio button {justify-content: flex-start; text-align: left; min-height: 2.7rem; border-radius: 8px; padding: .55rem .75rem; box-shadow: none;}
+    .st-key-navigasi_studio button[kind="secondary"] {background: transparent; border: 1px solid transparent; color: #1E293B;}
+    .st-key-navigasi_studio button[kind="secondary"]:hover {background: #DBEAFE; border-color: #DBEAFE; color: #1E293B;}
+    .st-key-navigasi_studio button[kind="primary"] {background: #2563EB; border-color: #2563EB; color: white;}
+    .st-key-navigasi_studio button {justify-content: flex-start !important; text-align: left !important; gap: .65rem; padding-left: .8rem !important;}
+    .st-key-navigasi_studio button > div {justify-content: flex-start !important; text-align: left !important; flex: 0 1 auto;}
+    .st-key-navigasi_studio button [data-testid="stMarkdownContainer"] {text-align: left !important; width: auto !important;}
+    .st-key-navigasi_studio button p {text-align: left !important; margin: 0;}
+    .studio-brand {display:flex; align-items:center; gap:10px; margin: 0 0 6px;}
+    .studio-brand svg {flex-shrink:0;}
+    .studio-brand-name {font-size:1rem; font-weight:700; line-height:1.3; color:#1E293B;}
+    .studio-brand-name span, .studio-heading span {color:#2563EB;}
+    .studio-heading {font-size:2rem; font-weight:700; letter-spacing:-.035em; line-height:1.2; color:#1E293B; margin:0 0 .4rem;}
+    h1 {letter-spacing: -0.035em; font-size: 2.1rem;}
+    </style>""", unsafe_allow_html=True)
+    with st.sidebar:
+        st.markdown("""<div class="studio-brand">
+        <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+          <rect width="38" height="38" rx="9" fill="#2563EB"/>
+          <rect x="7" y="10" width="24" height="18" rx="3" fill="none" stroke="white" stroke-width="1.7"/>
+          <path d="M16 15 L23 19 L16 23 Z" fill="white"/>
+        </svg>
+        <div class="studio-brand-name">Video Processing<br><span>Studio</span></div>
+        </div>""", unsafe_allow_html=True)
+        st.caption("Ruang kerja pengolahan video")
+        st.divider()
+        daftar_menu = [
+            ("Beranda", ":material/home:"),
+            ("Ekstraksi Frame", ":material/imagesmode:"),
+            ("Pengolahan Frame", ":material/tune:"),
+            ("Frame Difference", ":material/compare:"),
+            ("Transformasi Video", ":material/transform:"),
+            ("Video Slicing", ":material/content_cut:"),
+            ("Video Watermark", ":material/text_fields:"),
+        ]
+        if "menu_aktif" not in st.session_state:
+            st.session_state.menu_aktif = "Beranda"
+        with st.container(key="navigasi_studio"):
+            for nama, ikon in daftar_menu:
+                st.button(nama, icon=ikon, key=f"nav_{nama}",
+                          type="primary" if st.session_state.menu_aktif == nama else "secondary",
+                          use_container_width=True,
+                          on_click=lambda pilihan=nama: st.session_state.update(menu_aktif=pilihan))
+        menu = st.session_state.menu_aktif
+        st.divider()
+        st.caption("Pendidikan Komputer | FKIP ULM")
+    st.markdown('<div class="studio-heading">Video Processing <span>Studio</span></div>', unsafe_allow_html=True)
+    st.caption("Aplikasi pengolahan video digital berbasis Python dan OpenCV.")
+    st.divider()
+    with st.container(border=True):
+        st.markdown("**Input video**")
+        unggahan = st.file_uploader("Pilih satu video MP4", type=["mp4"], key="video_input")
     if unggahan is None:
+        st.info("Unggah video MP4 untuk memulai pengolahan.")
+        if menu == "Beranda":
+            st.subheader("Informasi video")
+            for kolom, label in zip(st.columns(4), ["Resolusi", "FPS", "Jumlah frame", "Durasi"]):
+                kolom.metric(label, "—")
         return
-
-    # OpenCV membaca video melalui path. Tutup file sebelum membukanya di Windows.
     try:
         with TemporaryDirectory() as folder:
             path = Path(folder) / "input.mp4"
             path.write_bytes(unggahan.getbuffer())
-            lebar, tinggi, durasi = tampilkan_video(path)
-            tampilkan_transformasi(path, unggahan)
-            tampilkan_tahap_f(path, unggahan, lebar, tinggi, durasi)
+            lebar, tinggi, fps, jumlah, sampel = baca_video(path)
+            durasi = jumlah / fps
+            if menu == "Beranda":
+                tampilkan_info(lebar, tinggi, fps, jumlah)
+                st.subheader("Video asli")
+                kiri, kanan = st.columns([2, 1])
+                kiri.video(unggahan.getvalue())
+                kanan.markdown("**Video siap digunakan**")
+                kanan.caption("Pilih menu di sebelah kiri untuk mulai mengolah video. Hasil dapat diunduh pada setiap halaman fitur.")
+            elif menu == "Ekstraksi Frame":
+                tampilkan_ekstraksi(sampel, jumlah, fps)
+            elif menu == "Pengolahan Frame":
+                tampilkan_pengolahan(sampel)
+            elif menu == "Frame Difference":
+                tampilkan_perbedaan(path, jumlah)
+            elif menu == "Transformasi Video":
+                tampilkan_transformasi(path, unggahan)
+            elif menu == "Video Slicing":
+                tampilkan_slicing(path, unggahan, durasi)
+            elif menu == "Video Watermark":
+                tampilkan_watermark(path, unggahan, lebar, tinggi)
     except ValueError as pesan:
         st.error(str(pesan))
-        return
     except (OSError, cv2.error):
         st.error("Video gagal diproses. Periksa file MP4 dan ruang penyimpanan.")
-        return
 
 
-def tampilkan_video(path):
-    lebar, tinggi, fps, jumlah, sampel = baca_video(path)
+def tampilkan_info(lebar, tinggi, fps, jumlah):
     st.subheader("Informasi video")
     resolusi, laju, total, durasi = st.columns(4)
     resolusi.metric("Resolusi", f"{lebar} × {tinggi}")
@@ -234,12 +318,21 @@ def tampilkan_video(path):
     total.metric("Jumlah frame", jumlah)
     durasi.metric("Durasi", f"{jumlah / fps:.2f} detik")
 
+
+
+def tampilkan_ekstraksi(sampel, jumlah, fps):
     st.subheader("Frame dari waktu berbeda")
     if jumlah < 3:
         st.warning(f"Video hanya memiliki {jumlah} frame. Pilih video dengan minimal tiga frame untuk pengujian.")
     for kolom, (i, gambar) in zip(st.columns(len(sampel)), sampel):
         kolom.image(gambar, caption=f"Frame ke-{i + 1} · ≈ {i / fps:.3f} detik")
+        berhasil, png = cv2.imencode(".png", cv2.cvtColor(gambar, cv2.COLOR_RGB2BGR))
+        if berhasil:
+            kolom.download_button("Unduh frame", png.tobytes(), file_name=f"frame_{i+1}.png", mime="image/png", key=f"unduh_frame_{i}")
 
+
+
+def tampilkan_pengolahan(sampel):
     st.subheader("Pengolahan frame")
     pilihan = st.selectbox("Pilih frame", range(len(sampel)),
                            format_func=lambda n: f"Frame ke-{sampel[n][0] + 1}")
@@ -256,8 +349,6 @@ def tampilkan_video(path):
     if berhasil:
         st.download_button("Unduh hasil sebagai PNG", png.tobytes(),
                            file_name=f"frame_{indeks + 1}_hasil.png", mime="image/png")
-    tampilkan_perbedaan(path, jumlah)
-    return lebar, tinggi, jumlah / fps
 
 
 if __name__ == "__main__":
